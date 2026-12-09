@@ -175,3 +175,25 @@ class CoordinatorSchedulingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NmeaSignalTests(unittest.TestCase):
+    """Every NMEA fix is forwarded live; entity updates may be throttled."""
+
+    def test_nmea_fix_is_dispatched(self) -> None:
+        tree = ast.parse(COORDINATOR_PATH.read_text(encoding="utf-8"))
+        function = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+            and node.name == "_async_process_nmea"
+        )
+        names = {
+            node.func.id
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        self.assertIn("async_dispatcher_send", names)
+        source = ast.unparse(function)
+        self.assertIn("SIGNAL_GPS_FIX", source)
+        self.assertIn("CONF_NMEA_ENTITY_INTERVAL", source)

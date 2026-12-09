@@ -24,10 +24,12 @@ from .const import (
     CONF_HOME_LATITUDE,
     CONF_HOME_LONGITUDE,
     CONF_NMEA_ENABLED,
+    CONF_NMEA_ENTITY_INTERVAL,
     CONF_NMEA_PORT,
     CONF_POLL_INTERVAL,
     CONF_REVERSE_GEOCODING_ENABLED,
     CONF_REVERSE_GEOCODING_URL,
+    DEFAULT_NMEA_ENTITY_INTERVAL,
     DEFAULT_NMEA_PORT,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_REVERSE_GEOCODING_URL,
@@ -371,6 +373,9 @@ class TeltonikaOptionsFlow(OptionsFlowWithReload):
             CONF_NMEA_PORT: self.config_entry.options.get(
                 CONF_NMEA_PORT, DEFAULT_NMEA_PORT
             ),
+            CONF_NMEA_ENTITY_INTERVAL: self.config_entry.options.get(
+                CONF_NMEA_ENTITY_INTERVAL, DEFAULT_NMEA_ENTITY_INTERVAL
+            ),
             CONF_POLL_INTERVAL: self.config_entry.options.get(
                 CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
             ),
@@ -393,6 +398,9 @@ class TeltonikaOptionsFlow(OptionsFlowWithReload):
                 vol.Required(CONF_NMEA_ENABLED): bool,
                 vol.Required(CONF_NMEA_PORT): vol.All(
                     vol.Coerce(int), vol.Range(min=1, max=65535)
+                ),
+                vol.Required(CONF_NMEA_ENTITY_INTERVAL): vol.All(
+                    vol.Coerce(int), vol.Range(min=0, max=3600)
                 ),
                 vol.Required(CONF_POLL_INTERVAL): vol.All(
                     vol.Coerce(int), vol.Range(min=10, max=3600)

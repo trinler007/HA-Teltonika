@@ -61,6 +61,7 @@
           "home_longitude": "Home longitude",
           "nmea_enabled": "Enable TCP NMEA receiver",
           "nmea_port": "NMEA TCP port",
+          "nmea_entity_interval": "NMEA entity update interval (s)",
           "poll_interval": "API polling interval",
           "reverse_geocoding_enabled": "Enable worldwide location names",
           "reverse_geocoding_url": "Reverse-geocoding service URL"
@@ -70,6 +71,7 @@
           "home_longitude": "Longitude used to calculate the distance from home. Defaults to the Home Assistant home position.",
           "nmea_enabled": "Listen for a GPS NMEA stream sent by the router. Fresh stream data replaces GPS API polling.",
           "nmea_port": "TCP port on which Home Assistant accepts the router's NMEA stream. The usual Teltonika port is 8500.",
+          "nmea_entity_interval": "How often GPS entities are updated from the NMEA stream (and thus written to the recorder). 0 = every fix. Other integrations still receive every fix live.",
           "poll_interval": "Seconds between regular router API updates. Default: 30; allowed: 10 to 3600. NMEA live updates are independent.",
           "reverse_geocoding_enabled": "Send the current GPS coordinates to the configured service to resolve a city or locality. Requests are limited to one every 15 minutes and require at least 1 km movement.",
           "reverse_geocoding_url": "Nominatim-compatible reverse endpoint. The default public OpenStreetMap service requires attribution and responsible cached use."
