@@ -14,6 +14,7 @@ from aiohttp import ClientError
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -22,14 +23,17 @@ from teltasync.modems import Modems, ModemStatusFull
 
 from .const import (
     CONF_NMEA_ENABLED,
+    CONF_NMEA_ENTITY_INTERVAL,
     CONF_NMEA_PORT,
     CONF_POLL_INTERVAL,
     CONF_REVERSE_GEOCODING_ENABLED,
     CONF_REVERSE_GEOCODING_URL,
+    DEFAULT_NMEA_ENTITY_INTERVAL,
     DEFAULT_NMEA_PORT,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_REVERSE_GEOCODING_URL,
     DOMAIN,
+    SIGNAL_GPS_FIX,
 )
 from .helpers import (
     active_sim_card_configuration,
@@ -123,6 +127,7 @@ class TeltonikaDataUpdateCoordinator(DataUpdateCoordinator[TeltonikaData]):
         self.sms_supported = False
         self._nmea_server: NmeaTcpServer | None = None
         self._nmea_last_update: float | None = None
+        self._nmea_last_publish: float | None = None
         self._nmea_last_received: datetime | None = None
         self._nmea_connected = False
         self._nmea_status_cancel: Callable[[], None] | None = None
@@ -296,6 +301,27 @@ class TeltonikaDataUpdateCoordinator(DataUpdateCoordinator[TeltonikaData]):
             NMEA_STATUS_TIMEOUT,
             self._async_nmea_status_expired,
         )
+        # Jeden Fix sofort an Interessenten (z. B. HA-Headunit) – ohne Zustandsänderung
+        assert self.config_entry is not None
+        async_dispatcher_send(
+            self.hass,
+            SIGNAL_GPS_FIX,
+            self.config_entry.unique_id or self.config_entry.entry_id,
+            dict(gps),
+        )
+        # Entitäten (und damit Recorder) nur im eingestellten Takt aktualisieren
+        interval = self.config_entry.options.get(
+            CONF_NMEA_ENTITY_INTERVAL, DEFAULT_NMEA_ENTITY_INTERVAL
+        )
+        now = monotonic()
+        if (
+            interval
+            and self._nmea_last_publish is not None
+            and now - self._nmea_last_publish < interval
+        ):
+            self.data = replace(self.data, gps=gps)
+            return
+        self._nmea_last_publish = now
         self._async_publish_live_data(replace(self.data, gps=gps))
 
     @callback
